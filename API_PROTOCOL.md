@@ -1,27 +1,62 @@
 # USB API Protocol
 
-This document describes the serial protocol used by the PC app to manage
-credentials stored on the ATmega32u4 device.
+This document defines the USB serial API used by the PC application to manage
+credentials stored in the ATmega32u4 EEPROM.
 
-The protocol is intentionally compact because the firmware targets a small
-32u4 flash budget.
+The `master` branch uses compact error codes to reduce firmware flash usage.
+
+## Purpose
+
+The API lets the PC application use the device EEPROM as the source of truth.
+The PC can read the current credential database with `B`, edit it locally in
+the UI, and then apply changes with `C`, `E`, and `D`.
+
+This API is a logical credential API. It is not a raw EEPROM dump and it does
+not expose recent entries, unlock counters, boot state, or compile-time feature
+settings.
 
 ## Transport
 
-- Port: USB CDC serial.
+- Physical interface: USB CDC serial from the ATmega32u4.
 - Baud rate: `115200`.
-- Line ending: commands are terminated by `\n`.
-- `\r` is ignored by the firmware, so `\r\n` is accepted.
-- Maximum command line length: reported by `I`; currently `191` characters,
-  excluding the line ending.
-- When `UNLOCK_PASSWORD` is enabled, the API is only available after the device
-  is unlocked.
+- Command terminator: `\n`.
+- Incoming `\r` characters are ignored, so `\r\n` is accepted.
+- Responses are line-oriented and should be parsed after stripping `\r` and
+  `\n`.
+- Maximum incoming command line length: `191` characters, excluding the line
+  terminator.
+- A command is processed only when the firmware receives the terminating `\n`.
+
+When `UNLOCK_PASSWORD` is enabled, the firmware starts the USB API only after
+the user unlocks the device. When `SECURE_BOOT` is enabled and the boot button
+condition fails, the firmware keeps the display off and the API is not started.
+
+## Message Format
+
+Commands and responses are pipe-separated text records:
+
+```text
+COMMAND|field|field|field
+```
+
+The command token is one uppercase character. Current commands are:
+
+```text
+I  API/device limits information
+B  logical backup dump
+C  create credential
+E  edit credential
+D  delete credential
+```
+
+An empty incoming line is ignored and produces no response.
 
 ## Escaping
 
-Fields are separated by `|`.
+The separator character is `|`. Text fields can include special characters by
+using backslash escapes.
 
-Text fields support these escapes:
+Supported escapes in requests and dump responses:
 
 ```text
 \n  newline
@@ -32,9 +67,46 @@ Text fields support these escapes:
 \\  literal backslash
 ```
 
-Length limits are checked after unescaping.
+The firmware splits fields while respecting escaped pipes, then unescapes text
+fields in place. Unknown escape sequences keep the escaped character. For
+example, `\x` becomes `x`.
 
-## Info
+Field length checks are applied after unescaping. The raw command line must
+still fit inside the `191` character line limit before unescaping.
+
+## Data Model
+
+Each credential has these fields:
+
+```text
+id
+name
+username
+password
+```
+
+- `id` is assigned by the device when a credential is created.
+- `id` value `0` is invalid.
+- `name` is the display name shown in the device list.
+- `username` and `password` are the values the device can send as USB HID
+  keyboard output.
+
+Current EEPROM/API limits:
+
+```text
+apiVersion      1
+eepromVersion   6
+maxItems        8
+maxNameLen      15
+maxUsernameLen  23
+maxPasswordLen  48
+maxLineLen      191
+```
+
+The length values are usable text lengths after unescaping. They do not include
+the internal null terminator stored in EEPROM.
+
+## Command: Info
 
 Request:
 
@@ -42,7 +114,7 @@ Request:
 I
 ```
 
-Response:
+Success response:
 
 ```text
 OK|I|apiVersion|eepromVersion|maxItems|maxNameLen|maxUsernameLen|maxPasswordLen|maxLineLen
@@ -54,20 +126,71 @@ Current expected response:
 OK|I|1|6|8|15|23|48|191
 ```
 
-The length values are usable text lengths, not raw EEPROM array capacities.
+Errors:
 
-## Create Credential
+```text
+ERR|I|FL
+```
+
+Use `I` when the PC application connects, so the UI can enforce the same field
+limits as the firmware.
+
+## Command: Backup Dump
 
 Request:
 
 ```text
-C|Name|Username|Password
+B
 ```
 
-Success:
+Success response:
 
 ```text
-OK|C|ID
+OK|B|count|maxItems|nextId|eepromVersion
+ITEM|id|name|username|password
+ITEM|id|name|username|password
+END|B
+```
+
+Example:
+
+```text
+B
+OK|B|2|8|4|6
+ITEM|1|GitHub|user@example.com|ghp_example
+ITEM|3|Router|admin|pa\|ss\\word
+END|B
+```
+
+Text fields in `ITEM` lines are escaped with the same rules used by requests.
+The dump is streamed line by line and is not assembled as one large buffer in
+RAM.
+
+Errors:
+
+```text
+ERR|B|FL
+```
+
+## Command: Create Credential
+
+Request:
+
+```text
+C|name|username|password
+```
+
+Success response:
+
+```text
+OK|C|id
+```
+
+Example:
+
+```text
+C|GitHub|user@example.com|pa\|ss\\word
+OK|C|7
 ```
 
 Errors:
@@ -78,25 +201,32 @@ ERR|C|FU
 ERR|C|TL
 ```
 
-## Edit Credential
+The device assigns the new `id`. If the EEPROM credential table is full, the
+firmware returns `FU`.
+
+## Command: Edit Credential
 
 Request:
 
 ```text
-E|ID|Name|Username|Password
+E|id|name|username|password
 ```
 
-Empty edit fields keep the current value:
+Success response:
+
+```text
+OK|E|id
+```
+
+Empty edit fields mean "keep the current value":
 
 ```text
 E|3||new.user|
+OK|E|3
 ```
 
-Success:
-
-```text
-OK|E|ID
-```
+This version does not support clearing a stored field to an empty value through
+`E`. A PC application should treat empty edit fields as unchanged values.
 
 Errors:
 
@@ -107,20 +237,25 @@ ERR|E|NF
 ERR|E|TL
 ```
 
-This version does not support clearing a field to an empty value through `E`.
-
-## Delete Credential
+## Command: Delete Credential
 
 Request:
 
 ```text
-D|ID
+D|id
 ```
 
-Success:
+Success response:
 
 ```text
-OK|D|ID
+OK|D|id
+```
+
+Example:
+
+```text
+D|7
+OK|D|7
 ```
 
 Errors:
@@ -131,40 +266,26 @@ ERR|D|BI
 ERR|D|NF
 ```
 
-## Backup Dump
-
-Request:
-
-```text
-B
-```
-
-Response:
-
-```text
-OK|B|count|maxItems|nextId|eepromVersion
-ITEM|ID|Name|Username|Password
-ITEM|ID|Name|Username|Password
-END|B
-```
-
-`B` returns a logical credential dump only. It does not return raw EEPROM bytes,
-recent entries, unlock counters, or compile-time feature settings.
+Deleting a credential also lets the firmware remove that ID from in-memory UI
+state and recent lists when those features are enabled.
 
 ## Generic Errors
+
+Generic errors are returned when the firmware cannot associate the problem with
+a valid command, or when a command has fields where none are expected.
 
 ```text
 ERR|?|UN
 ERR|?|OV
-ERR|I|FL
-ERR|B|FL
 ```
 
-Error code meanings:
+## Error Codes
+
+The `master` branch uses compact codes:
 
 ```text
 UN  unknown command
-OV  line overflow
+OV  incoming line overflow
 FL  wrong field count
 FU  credential store full
 BI  bad ID
@@ -172,8 +293,44 @@ NF  ID not found
 TL  text field too long
 ```
 
-`OV` means the incoming command line exceeded `maxLineLen`. The firmware
-ignores the rest of that line and reports the error when the next `\n` arrives.
+Notes:
+
+- `OV` means the incoming line exceeded `maxLineLen`. The firmware ignores the
+  rest of that line and returns `ERR|?|OV` when the next `\n` arrives.
+- `BI` is returned for invalid ID values, mainly `0`.
+- `NF` means the ID was syntactically accepted but no credential with that ID
+  exists.
+- `TL` is checked after text fields are unescaped and before EEPROM writes.
+- On any error, the firmware does not modify EEPROM.
+
+## Recommended PC Sync Flow
+
+1. Open the USB serial port at `115200`.
+2. Send `I` and store the returned protocol and limit values.
+3. Send `B` and parse all `ITEM` lines until `END|B`.
+4. Let the user edit the dump in the PC UI.
+5. Apply changes with `C`, `E`, and `D`.
+6. Send `B` again if the PC UI needs confirmation of the final EEPROM state.
+
+The PC should not assume IDs are contiguous. It should treat `id` as the stable
+key assigned by the device.
+
+## Parser Requirements For The PC App
+
+- Read complete response lines.
+- Strip trailing `\r` and `\n`.
+- Split response fields on unescaped `|`.
+- Unescape text fields in `ITEM` lines.
+- Treat unknown `ERR` codes as hard failures.
+- Do not assume that `B` returns sorted items. The firmware returns EEPROM
+  storage order.
+
+## Unsupported In This Version
+
+- Raw EEPROM dump.
+- Bulk restore/import.
+- Clearing a field to an empty string through `E`.
+- Authentication or encryption on the USB API itself.
 
 ## TODO
 
