@@ -1,0 +1,17 @@
+#pragma once
+
+#ifndef APP_LANGUAGE
+  #error APP_LANGUAGE must be defined. Use pt_br, en, or es.
+#endif
+
+#define LOCALIZATION_LANGUAGE_SUPPORTED(language) \
+  LOCALIZATION_LANGUAGE_SUPPORTED_IMPL(language)
+#define LOCALIZATION_LANGUAGE_SUPPORTED_IMPL(language) \
+  LOCALIZATION_LANGUAGE_SUPPORTED_##language
+#define LOCALIZATION_LANGUAGE_SUPPORTED_pt_br 1
+#define LOCALIZATION_LANGUAGE_SUPPORTED_en 1
+#define LOCALIZATION_LANGUAGE_SUPPORTED_es 1
+
+#if !LOCALIZATION_LANGUAGE_SUPPORTED(APP_LANGUAGE)
+  #error Unsupported APP_LANGUAGE. Use pt_br, en, or es.
+#endif
