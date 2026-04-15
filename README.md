@@ -25,10 +25,10 @@ guaranteed between firmware revisions.
 
 ## Build
 
-From the parent workspace directory:
+From the repository root:
 
 ```powershell
-arduino-cli compile --fqbn arduino:avr:leonardo ProMicroOledMenuHID32U4
+arduino-cli compile --fqbn arduino:avr:leonardo .
 ```
 
 Current all-features configuration compiles at about `22928 bytes` of flash and
@@ -39,13 +39,13 @@ For a board already flashed with nanoBoot, compile with the larger 512-byte
 bootloader limit:
 
 ```powershell
-.\ProMicroOledMenuHID32U4\build_nanoboot.cmd
+.\build_nanoboot.cmd
 ```
 
 Equivalent direct command:
 
 ```powershell
-arduino-cli compile --fqbn arduino:avr:leonardo --build-property upload.maximum_size=32256 ProMicroOledMenuHID32U4
+arduino-cli compile --fqbn arduino:avr:leonardo --build-property upload.maximum_size=32256 .
 ```
 
 With the current all-features configuration this reports about `22928 bytes` of
@@ -69,8 +69,8 @@ Supported values:
 - `es`
 
 Features use a Marlin-style pattern: uncomment a `#define` to enable it.
-The current setup assumes a board already flashed with nanoBoot. The same
-feature set does not fit with the default Caterina 4 KB bootloader.
+The current optimized setup fits with the default Caterina 4 KB bootloader,
+while nanoBoot leaves a larger margin for future features.
 
 ```cpp
 #define MENU_RECENT
@@ -150,7 +150,7 @@ database starts empty; entries should be created through the USB API.
 ## Source Layout
 
 - `FeatureConfig.h`: user-facing feature and language configuration.
-- `ProMicroOledMenuHID32U4.ino`: sketch entry point and main UI flow.
+- `Arduino as HID.ino`: sketch entry point and main UI flow.
 - `src/api`: USB serial command API.
 - `src/config`: internal configuration helpers, EEPROM layout, validation.
 - `src/display`: common OLED drawing and menu navigation helpers.
