@@ -1,17 +1,18 @@
 #include <Arduino.h>
-#include <Keyboard.h>
 #include <Wire.h>
 
 #include "src/config/AppConfig.h"
 #include "src/config/FeatureConfigCore.h"
 #include "src/display/DisplayHelpers.h"
-#include "src/display/Ssd1306TextDisplay.h"
+#include "src/display/DisplayType.h"
 #include "src/localization/Localization.h"
 #include "src/modes/EditEntryMode.h"
 #include "src/modes/JumpLetterMode.h"
 #include "src/modes/ListMode.h"
 #include "src/modes/RecentMode.h"
 #include "src/modes/SearchMode.h"
+#include "src/platform/PlatformHid.h"
+#include "src/platform/PlatformWire.h"
 #include "src/security/SecureBoot.h"
 #include "src/security/SecurityState.h"
 #include "src/security/UnlockPassword.h"
@@ -52,8 +53,8 @@ enum class SentField : uint8_t {
   kPassword,
 };
 
-Ssd1306TextDisplay display(AppConfig::kScreenWidth, AppConfig::kScreenHeight, &Wire,
-                           AppConfig::kOledReset);
+DisplayType display(AppConfig::kScreenWidth, AppConfig::kScreenHeight, &Wire,
+                    AppConfig::kOledReset);
 Storage::State storage{};
 #if ENABLE(MENU_RECENT)
 RecentMode::State recentMode{};
@@ -183,35 +184,13 @@ void moveDetailSelection(int8_t delta) {
   selectedDetailField = static_cast<DetailField>(fieldIndex);
 }
 
-void typeByte(char value) {
-  switch (value) {
-    case '\\':
-      Keyboard.press(AppConfig::kHidKeyNonUsBackslash);
-      Keyboard.release(AppConfig::kHidKeyNonUsBackslash);
-      break;
-    case '\r':
-    case '\n':
-      Keyboard.write(KEY_RETURN);
-      break;
-    case '\t':
-      Keyboard.write(KEY_TAB);
-      break;
-    case '\b':
-      Keyboard.write(KEY_BACKSPACE);
-      break;
-    default:
-      Keyboard.write(static_cast<uint8_t>(value));
-      break;
-  }
-}
-
 void typeText(const char* text) {
   while (*text != '\0') {
-    typeByte(*text++);
+    PlatformHid::writeByte(*text++);
     delay(6);
   }
 
-  Keyboard.releaseAll();
+  PlatformHid::releaseAll();
   feedbackUntilMs = millis() + AppConfig::kSendFeedbackMs;
 }
 
@@ -469,7 +448,7 @@ void setup() {
   SearchMode::begin(searchMode, storage);
 #endif
 
-  Wire.begin();
+  PlatformWire::begin();
   displayOk = display.begin(SSD1306_SWITCHCAPVCC, activeDisplayAddress);
   if (!displayOk) {
     activeDisplayAddress = AppConfig::kOledAddressFallback;
@@ -479,8 +458,7 @@ void setup() {
     drawDisplayError();
   }
 
-  Keyboard.begin(KeyboardLayout_pt_PT);
-  Keyboard.releaseAll();
+  PlatformHid::begin();
   readyAtMs = millis() + AppConfig::kHidBootDelayMs;
 
 #if ENABLE(UNLOCK_PASSWORD)

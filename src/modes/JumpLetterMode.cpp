@@ -106,7 +106,7 @@ int8_t selectedCredentialIndex(const State& state) {
   return static_cast<int8_t>(state.filteredIndices[state.selectedRow]);
 }
 
-void draw(Ssd1306TextDisplay& display, const State& state, const Storage::State& storage) {
+void draw(DisplayType& display, const State& state, const Storage::State& storage) {
   DisplayHelpers::DrawHeader(display, TXT_MENU_JUMP_LETTER);
 
   if (!state.showingResults) {

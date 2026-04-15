@@ -1,6 +1,10 @@
 #include "Ssd1306TextDisplay.h"
 
-#include <avr/pgmspace.h>
+#if defined(ARDUINO_ARCH_AVR)
+  #include <avr/pgmspace.h>
+#else
+  #include <pgmspace.h>
+#endif
 
 namespace {
 constexpr uint8_t kChunkSize = 16;

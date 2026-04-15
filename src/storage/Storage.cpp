@@ -4,6 +4,8 @@
 #include <EEPROM.h>
 #include <string.h>
 
+#include "../platform/PlatformStorage.h"
+
 namespace {
 template <size_t N>
 void copyString(char (&destination)[N], const char* source) {
@@ -58,6 +60,8 @@ void seed(Storage::State& state) {
 
 namespace Storage {
 void begin(State& state) {
+  PlatformStorage::begin();
+
   if (!load(state)) {
     seed(state);
   }
@@ -73,6 +77,7 @@ void save(const State& state) {
 
   int address = EepromConfig::kStorageHeaderAddress;
   EEPROM.put(address, header);
+  PlatformStorage::commit();
 }
 
 bool readCredential(const State& state,
@@ -173,6 +178,7 @@ bool updateCredential(State& state,
   }
 
   writeCredential(static_cast<uint8_t>(index), item);
+  PlatformStorage::commit();
   return true;
 }
 

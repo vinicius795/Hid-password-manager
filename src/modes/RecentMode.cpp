@@ -7,6 +7,7 @@
 #include "../display/DisplayHelpers.h"
 #include "../display/MenuNavigation.h"
 #include "../localization/Localization.h"
+#include "../platform/PlatformStorage.h"
 
 namespace {
 
@@ -50,6 +51,8 @@ void save(const RecentMode::State& state) {
     EEPROM.put(address, state.credentialIds[index]);
     address += sizeof(uint16_t);
   }
+
+  PlatformStorage::commit();
 }
 }  // namespace
 
@@ -150,7 +153,7 @@ int8_t selectedCredentialIndex(const State& state, const Storage::State& storage
   return Storage::findIndexById(storage, state.credentialIds[state.selectedRow]);
 }
 
-void draw(Ssd1306TextDisplay& display, const State& state, const Storage::State& storage) {
+void draw(DisplayType& display, const State& state, const Storage::State& storage) {
   DisplayHelpers::DrawHeader(display, TXT_MENU_RECENT);
 
   if (state.count == 0) {

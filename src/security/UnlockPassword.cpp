@@ -40,7 +40,7 @@ uint8_t waitForButtonMask() {
   }
 }
 
-void drawPrompt(Ssd1306TextDisplay& display,
+void drawPrompt(DisplayType& display,
                 bool displayEnabled,
                 const uint8_t* entered,
                 uint8_t enteredLength,
@@ -99,7 +99,7 @@ bool matchesSequence(const uint8_t* entered) {
 }  // namespace
 
 namespace UnlockPassword {
-Result run(Ssd1306TextDisplay& display,
+Result run(DisplayType& display,
            bool displayEnabled,
            SecurityState::State& securityState) {
   uint8_t entered[UNLOCK_PASSWORD_LENGTH] = {};

@@ -47,7 +47,7 @@ bool containsIgnoreCase(const char* text, const char* query) {
   return false;
 }
 
-void drawSelectorValue(Ssd1306TextDisplay& display, const SearchMode::State& state) {
+void drawSelectorValue(DisplayType& display, const SearchMode::State& state) {
   if (state.selectorIndex == kDeleteIndex) {
     display.print(TXT_SEARCH_DELETE);
   } else if (state.selectorIndex == kOkIndex) {
@@ -152,7 +152,7 @@ int8_t selectedCredentialIndex(const State& state) {
   return static_cast<int8_t>(state.filteredIndices[state.selectedRow]);
 }
 
-void draw(Ssd1306TextDisplay& display, const State& state, const Storage::State& storage) {
+void draw(DisplayType& display, const State& state, const Storage::State& storage) {
   DisplayHelpers::DrawHeader(display, TXT_MENU_SEARCH);
 
   if (!state.showingResults) {

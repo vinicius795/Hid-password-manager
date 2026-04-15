@@ -3,7 +3,7 @@
 #include "../config/FeatureConfigCore.h"
 
 #if ENABLE(MENU_SEARCH)
-#include "../display/Ssd1306TextDisplay.h"
+#include "../display/DisplayType.h"
 #include "../storage/Storage.h"
 
 namespace SearchMode {
@@ -28,6 +28,6 @@ void moveDown(State& state);
 bool confirm(State& state, const Storage::State& storage);
 bool back(State& state);
 int8_t selectedCredentialIndex(const State& state);
-void draw(Ssd1306TextDisplay& display, const State& state, const Storage::State& storage);
+void draw(DisplayType& display, const State& state, const Storage::State& storage);
 }  // namespace SearchMode
 #endif

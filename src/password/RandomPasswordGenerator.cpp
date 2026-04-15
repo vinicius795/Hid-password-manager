@@ -90,14 +90,14 @@ uint8_t waitForButtonMask() {
   }
 }
 
-void drawTypes(Ssd1306TextDisplay& display, const GeneratorOptions& options) {
+void drawTypes(DisplayType& display, const GeneratorOptions& options) {
   display.print(options.uppercase ? 'U' : '-');
   display.print(options.lowercase ? 'L' : '-');
   display.print(options.numbers ? 'N' : '-');
   display.print(options.specials ? 'S' : '-');
 }
 
-void drawPreview(Ssd1306TextDisplay& display,
+void drawPreview(DisplayType& display,
                  const GeneratorOptions& options,
                  const char* password) {
   for (uint8_t index = 0; index < options.length && index < 18; ++index) {
@@ -105,7 +105,7 @@ void drawPreview(Ssd1306TextDisplay& display,
   }
 }
 
-void drawGenerator(Ssd1306TextDisplay& display,
+void drawGenerator(DisplayType& display,
                    const GeneratorOptions& options,
                    const char* password,
                    uint8_t selectedRow) {
@@ -170,7 +170,7 @@ void cycleTypes(GeneratorOptions& options) {
 }  // namespace
 
 namespace RandomPasswordGenerator {
-bool run(Ssd1306TextDisplay& display, char* output, uint8_t outputCapacity) {
+bool run(DisplayType& display, char* output, uint8_t outputCapacity) {
   if (outputCapacity < 2) {
     return false;
   }

@@ -3,7 +3,7 @@
 #include "../config/FeatureConfigCore.h"
 
 #if ENABLE(UNLOCK_PASSWORD)
-#include "../display/Ssd1306TextDisplay.h"
+#include "../display/DisplayType.h"
 
 #include "SecurityState.h"
 
@@ -13,7 +13,7 @@ enum class Result : uint8_t {
   kSelfDestruct,
 };
 
-Result run(Ssd1306TextDisplay& display,
+Result run(DisplayType& display,
            bool displayEnabled,
            SecurityState::State& securityState);
 }  // namespace UnlockPassword

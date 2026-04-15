@@ -4,6 +4,7 @@
 #include <EEPROM.h>
 
 #include "../config/EepromConfig.h"
+#include "../platform/PlatformStorage.h"
 
 namespace {
 #if ENABLE(SELF_DESTRUCTION)
@@ -15,6 +16,7 @@ void save(const SecurityState::State& state) {
   };
 
   EEPROM.put(EepromConfig::kSecurityHeaderAddress, header);
+  PlatformStorage::commit();
 }
 
 bool load(SecurityState::State& state) {

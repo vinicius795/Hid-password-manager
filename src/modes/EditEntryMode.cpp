@@ -24,7 +24,7 @@ void waitForBack() {
 }  // namespace
 
 namespace EditEntryMode {
-bool run(Ssd1306TextDisplay& display, Storage::State& storage, uint8_t credentialIndex) {
+bool run(DisplayType& display, Storage::State& storage, uint8_t credentialIndex) {
   if (credentialIndex >= storage.itemCount) {
     return false;
   }

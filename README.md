@@ -1,39 +1,79 @@
-# Pro Micro OLED HID Password Manager
+# HID Password Manager
 
-Firmware prototype for an ATmega32u4 board, such as an Arduino Pro Micro or
-Leonardo-compatible board, connected to a small I2C SSD1306 OLED display with
-four buttons. The device stores credential entries in EEPROM and can type the
-selected username or password as a USB HID keyboard.
+Firmware prototype for USB HID-capable boards connected to a small I2C SSD1306
+OLED display with four buttons. The device stores credential entries in
+persistent storage and can type the selected username or password as a USB HID
+keyboard.
 
 This project is still in active prototyping. EEPROM layout compatibility is not
 guaranteed between firmware revisions.
 
 ## Current Hardware Assumptions
 
-- Board: ATmega32u4 USB HID-capable board.
-- Arduino CLI FQBN used for Caterina-compatible builds: `arduino:avr:leonardo`.
-- nanoBoot builds use the same FQBN with `upload.maximum_size=32256`.
+- Supported targets:
+  - `atmega32u4`: Arduino Pro Micro/Leonardo-compatible boards.
+  - `esp32s2_lolin_mini`: LOLIN/WEMOS S2 Mini with native USB.
+- Arduino CLI FQBNs:
+  - ATmega32u4: `arduino:avr:leonardo`.
+  - ESP32-S2 LOLIN Mini: `esp32:esp32:lolin_s2_mini`.
 - Display: SSD1306 I2C OLED, primary address `0x3C`, fallback `0x3D`.
-- Display driver: local text-only SSD1306 driver; Adafruit SSD1306/GFX is not
-  used by the current firmware.
+- Display driver: selectable between Adafruit SSD1306/GFX and local text-only.
 - Buttons use `INPUT_PULLUP` and are active-low.
-- Default button pins are configured in `src/config/AppConfig.h`:
+- Default ATmega32u4 button pins:
   - `UP`: pin `2`
   - `DOWN`: pin `3`
   - `AUX`: pin `4`
   - `SEND`: pin `5`
+- Default ESP32-S2 LOLIN Mini pins:
+  - I2C `SDA`: GPIO `33`
+  - I2C `SCL`: GPIO `35`
+  - `UP`: GPIO `1`
+  - `DOWN`: GPIO `2`
+  - `AUX`: GPIO `3`
+  - `SEND`: GPIO `4`
 
 ## Build
 
-From the repository root:
+Select the target and display driver in `FeatureConfig.h` before building:
+
+```cpp
+#define TARGET_MCU esp32s2_lolin_mini
+#define DISPLAY_DRIVER auto
+```
+
+Supported `TARGET_MCU` values:
+
+- `esp32s2_lolin_mini`
+- `atmega32u4`
+
+Supported `DISPLAY_DRIVER` values:
+
+- `auto`: Adafruit on ESP32-S2, text-only on ATmega32u4.
+- `adafruit`: Adafruit SSD1306/GFX.
+- `text`: local text-only SSD1306 driver.
+
+For ESP32-S2, install the ESP32 Arduino core once:
+
+```powershell
+arduino-cli config add board_manager.additional_urls https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+arduino-cli core update-index
+arduino-cli core install esp32:esp32
+```
+
+Build for ESP32-S2 LOLIN Mini:
+
+```powershell
+arduino-cli compile --fqbn esp32:esp32:lolin_s2_mini .
+```
+
+Build for ATmega32u4 Caterina from the repository root:
 
 ```powershell
 arduino-cli compile --fqbn arduino:avr:leonardo .
 ```
 
-Current all-features configuration compiles at about `22928 bytes` of flash and
-`955 bytes` of RAM on the default `arduino:avr:leonardo` build, leaving roughly
-`5744 bytes` with the Caterina 4 KB bootloader.
+With `DISPLAY_DRIVER auto`, the ATmega32u4 build uses the text-only display
+driver to reduce flash usage.
 
 For a board already flashed with nanoBoot, compile with the larger 512-byte
 bootloader limit:
@@ -48,8 +88,8 @@ Equivalent direct command:
 arduino-cli compile --fqbn arduino:avr:leonardo --build-property upload.maximum_size=32256 .
 ```
 
-With the current all-features configuration this reports about `22928 bytes` of
-flash out of `32256 bytes`, leaving roughly `9328 bytes`.
+Use `DISPLAY_DRIVER adafruit` on ATmega32u4 only when the selected feature set
+still fits the available flash.
 
 ## Configuration
 
@@ -69,8 +109,9 @@ Supported values:
 - `es`
 
 Features use a Marlin-style pattern: uncomment a `#define` to enable it.
-The current optimized setup fits with the default Caterina 4 KB bootloader,
-while nanoBoot leaves a larger margin for future features.
+The default configuration keeps boot security disabled so the USB API can be
+tested without the OLED/button unlock flow. Re-enable the security flags before
+using the device as a real credential tool.
 
 ```cpp
 #define MENU_RECENT
@@ -78,10 +119,10 @@ while nanoBoot leaves a larger margin for future features.
 #define MENU_JUMP_LETTER
 #define MENU_SEARCH
 #define USB_API
-#define SECURE_BOOT
-#define UNLOCK_PASSWORD
-#define DISPLAY_UNLOCK_PASSWORD
-#define SELF_DESTRUCTION
+// #define SECURE_BOOT
+// #define UNLOCK_PASSWORD
+// #define DISPLAY_UNLOCK_PASSWORD
+// #define SELF_DESTRUCTION
 #define EDIT_ENTRY
 #define GENERATE_RANDOM_PASSWORD
 ```
@@ -159,6 +200,7 @@ database starts empty; entries should be created through the USB API.
 - `src/localization`: language router and language-specific text headers.
 - `src/modes`: menu modes and entry editing mode.
 - `src/password`: random password generator.
+- `src/platform`: target-specific HID, I2C and EEPROM compatibility.
 - `src/security`: secure boot, unlock password, security state.
 - `src/storage`: EEPROM credential storage.
 
@@ -169,5 +211,5 @@ database starts empty; entries should be created through the USB API.
 - Search matches only credential display names, not usernames or passwords.
 - Random password invisible characters are configurable but intentionally ignored
   by the current generator because HID/layout behavior is not stable yet.
-- The all-features build now fits with the default Caterina bootloader, but
-  nanoBoot still provides a larger margin for future features.
+- ATmega32u4 builds with Adafruit display may require nanoBoot or a reduced
+  feature set.

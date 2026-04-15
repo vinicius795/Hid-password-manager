@@ -85,7 +85,7 @@ int8_t selectedCredentialIndex(const State& state) {
   return static_cast<int8_t>(state.sortedIndices[state.selectedRow]);
 }
 
-void draw(Ssd1306TextDisplay& display, const State& state, const Storage::State& storage) {
+void draw(DisplayType& display, const State& state, const Storage::State& storage) {
   DisplayHelpers::DrawHeader(display, TXT_MENU_LIST);
 
   if (state.sortedCount == 0) {
