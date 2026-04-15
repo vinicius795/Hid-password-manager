@@ -150,7 +150,8 @@ database starts empty; entries should be created through the USB API.
 ## Source Layout
 
 - `FeatureConfig.h`: user-facing feature and language configuration.
-- `Arduino as HID.ino`: sketch entry point and main UI flow.
+- `Hid-password-manager.ino`: sketch entry point and main UI flow.
+- `Arduino as HID.ino`: compatibility entry for the current local folder name.
 - `src/api`: USB serial command API.
 - `src/config`: internal configuration helpers, EEPROM layout, validation.
 - `src/display`: common OLED drawing and menu navigation helpers.
