@@ -18,7 +18,7 @@ class Credential:
 class ApiInfo:
     api_version: int
     eeprom_version: int
-    max_items: int
+    free_bytes: int
     max_name_len: int
     max_username_len: int
     max_password_len: int
@@ -31,7 +31,7 @@ class ApiInfo:
 @dataclass(frozen=True, slots=True)
 class BackupDump:
     count: int
-    max_items: int
+    free_bytes: int
     next_id: int
     eeprom_version: int
     credentials: tuple[Credential, ...]
@@ -39,7 +39,7 @@ class BackupDump:
     def to_dict(self) -> dict[str, object]:
         return {
             "count": self.count,
-            "max_items": self.max_items,
+            "free_bytes": self.free_bytes,
             "next_id": self.next_id,
             "eeprom_version": self.eeprom_version,
             "credentials": [credential.to_dict() for credential in self.credentials],

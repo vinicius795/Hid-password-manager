@@ -63,6 +63,7 @@ class CredentialManager:
             port=port,
             response_timeout=timeout,
         )
+        self.last_dump: BackupDump | None = None
 
     def get_info(self) -> ApiInfo:
         response_line = self.transport.transact(build_info_command())
@@ -101,6 +102,7 @@ class CredentialManager:
     def sync_from_device(self) -> BackupDump:
         dump = self.backup_credentials()
         self.repository.replace_all(dump.credentials)
+        self.last_dump = dump
         return dump
 
     def create_credential(self, nome: str, usuario: str, senha: str) -> Credential:

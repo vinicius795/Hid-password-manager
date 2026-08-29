@@ -57,11 +57,12 @@ class ServiceTests(unittest.TestCase):
             manager = CredentialManager(
                 port="COM_TEST",
                 repository=CredentialRepository(Path(temp_dir) / "mirror.sqlite3"),
-                transport=FakeTransport(single_responses=["OK|I|1|6|8|15|23|48|191"]),
+                transport=FakeTransport(single_responses=["OK|I|1|6|512|15|23|48|191"]),
             )
 
             info = manager.get_info()
             self.assertEqual(info.api_version, 1)
+            self.assertEqual(info.free_bytes, 512)
             self.assertEqual(info.max_line_len, 191)
 
     def test_sync_from_device_replaces_local_mirror(self) -> None:
@@ -74,7 +75,7 @@ class ServiceTests(unittest.TestCase):
                 transport=FakeTransport(
                     stream_responses=[
                         [
-                            "OK|B|2|8|4|6",
+                            "OK|B|2|384|4|6",
                             "ITEM|1|GitHub|user@example.com|ghp_example",
                             r"ITEM|3|Router|admin|pa\|ss\\word",
                             "END|B",
@@ -85,6 +86,7 @@ class ServiceTests(unittest.TestCase):
 
             dump = manager.sync_from_device()
             self.assertEqual(dump.count, 2)
+            self.assertEqual(manager.last_dump, dump)
             self.assertEqual(
                 repo.list_credentials(),
                 [
@@ -100,17 +102,17 @@ class ServiceTests(unittest.TestCase):
                 single_responses=["OK|C|12", "OK|E|12", "OK|D|12"],
                 stream_responses=[
                     [
-                        "OK|B|1|8|13|6",
+                        "OK|B|1|384|13|6",
                         "ITEM|12|Portal|usuario|Senha123",
                         "END|B",
                     ],
                     [
-                        "OK|B|1|8|13|6",
+                        "OK|B|1|352|13|6",
                         "ITEM|12|Portal|novo.usuario|Senha123",
                         "END|B",
                     ],
                     [
-                        "OK|B|0|8|13|6",
+                        "OK|B|0|512|13|6",
                         "END|B",
                     ],
                 ],
@@ -123,12 +125,18 @@ class ServiceTests(unittest.TestCase):
 
             created = manager.create_credential("Portal", "usuario", "Senha123")
             self.assertEqual(created, Credential(12, "Portal", "usuario", "Senha123"))
+            self.assertIsNotNone(manager.last_dump)
+            self.assertEqual(manager.last_dump.free_bytes, 384)
 
             updated = manager.edit_credential(12, usuario="novo.usuario")
             self.assertEqual(updated, Credential(12, "Portal", "novo.usuario", "Senha123"))
+            self.assertIsNotNone(manager.last_dump)
+            self.assertEqual(manager.last_dump.free_bytes, 352)
 
             deleted = manager.delete_credential(12)
             self.assertEqual(deleted, Credential(12, "Portal", "novo.usuario", "Senha123"))
+            self.assertIsNotNone(manager.last_dump)
+            self.assertEqual(manager.last_dump.free_bytes, 512)
             self.assertEqual(repo.list_credentials(), [])
 
             self.assertEqual(

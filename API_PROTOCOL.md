@@ -96,7 +96,7 @@ Current EEPROM/API limits:
 ```text
 apiVersion      1
 eepromVersion   6
-maxItems        8
+freeBytes       available EEPROM bytes for new credential data
 maxNameLen      15
 maxUsernameLen  23
 maxPasswordLen  48
@@ -117,13 +117,13 @@ I
 Success response:
 
 ```text
-OK|I|apiVersion|eepromVersion|maxItems|maxNameLen|maxUsernameLen|maxPasswordLen|maxLineLen
+OK|I|apiVersion|eepromVersion|freeBytes|maxNameLen|maxUsernameLen|maxPasswordLen|maxLineLen
 ```
 
-Current expected response:
+Example response:
 
 ```text
-OK|I|1|6|8|15|23|48|191
+OK|I|1|6|512|15|23|48|191
 ```
 
 Errors:
@@ -146,7 +146,7 @@ B
 Success response:
 
 ```text
-OK|B|count|maxItems|nextId|eepromVersion
+OK|B|count|freeBytes|nextId|eepromVersion
 ITEM|id|name|username|password
 ITEM|id|name|username|password
 END|B
@@ -156,7 +156,7 @@ Example:
 
 ```text
 B
-OK|B|2|8|4|6
+OK|B|2|384|4|6
 ITEM|1|GitHub|user@example.com|ghp_example
 ITEM|3|Router|admin|pa\|ss\\word
 END|B

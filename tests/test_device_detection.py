@@ -11,7 +11,7 @@ from pc_client.transport import PortInfo
 INFO = ApiInfo(
     api_version=1,
     eeprom_version=6,
-    max_items=8,
+    free_bytes=512,
     max_name_len=15,
     max_username_len=23,
     max_password_len=48,
@@ -44,7 +44,7 @@ class FakeManager:
         self.repository.replace_all(value)
         return BackupDump(
             count=len(value),
-            max_items=8,
+            free_bytes=512,
             next_id=9,
             eeprom_version=6,
             credentials=tuple(value),

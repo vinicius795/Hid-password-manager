@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+*$py.class
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+tmp_*.sqlite3
+*.db
+*.sqlite
+*.sqlite3
+
+# Local credential exports (may contain real usernames and passwords)
+pc_client/*.csv
+
+*.hex
+*.elf
+*.eep
+*.map
+build/
+dist/
+
+.DS_Store
+Thumbs.db

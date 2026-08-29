@@ -50,7 +50,7 @@ class DeviceResponse:
 @dataclass(frozen=True, slots=True)
 class BackupHeader:
     count: int
-    max_items: int
+    free_bytes: int
     next_id: int
     eeprom_version: int
 
@@ -189,7 +189,7 @@ def parse_info_response(line: str) -> ApiInfo:
     return ApiInfo(
         api_version=values[0],
         eeprom_version=values[1],
-        max_items=values[2],
+        free_bytes=values[2],
         max_name_len=values[3],
         max_username_len=values[4],
         max_password_len=values[5],
@@ -207,7 +207,7 @@ def parse_backup_header(line: str) -> BackupHeader:
     values = [_parse_non_negative_int(field, "backup header field") for field in response.fields]
     return BackupHeader(
         count=values[0],
-        max_items=values[1],
+        free_bytes=values[1],
         next_id=values[2],
         eeprom_version=values[3],
     )
@@ -245,14 +245,10 @@ def build_backup_dump(header: BackupHeader, credentials: list[Credential]) -> Ba
         raise ProtocolError(
             f"Backup item count mismatch: header says {header.count}, parsed {len(credentials)}."
         )
-    if len(credentials) > header.max_items:
-        raise ProtocolError(
-            f"Backup has {len(credentials)} items, maxItems says {header.max_items}."
-        )
 
     return BackupDump(
         count=header.count,
-        max_items=header.max_items,
+        free_bytes=header.free_bytes,
         next_id=header.next_id,
         eeprom_version=header.eeprom_version,
         credentials=tuple(credentials),

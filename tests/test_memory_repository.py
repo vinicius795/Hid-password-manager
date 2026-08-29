@@ -79,9 +79,9 @@ class MemoryRepositoryTests(unittest.TestCase):
         transport = FakeTransport(
             single_responses=["OK|C|7", "OK|E|7", "OK|D|7"],
             stream_responses=[
-                ["OK|B|1|8|8|6", "ITEM|7|Portal|usuario|Senha123", "END|B"],
-                ["OK|B|1|8|8|6", "ITEM|7|Portal|editado|Senha456", "END|B"],
-                ["OK|B|0|8|8|6", "END|B"],
+                ["OK|B|1|384|8|6", "ITEM|7|Portal|usuario|Senha123", "END|B"],
+                ["OK|B|1|352|8|6", "ITEM|7|Portal|editado|Senha456", "END|B"],
+                ["OK|B|0|512|8|6", "END|B"],
             ],
         )
         manager = CredentialManager(port="COM_TEST", repository=repo, transport=transport)

@@ -71,15 +71,16 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(response.error_code, "NF")
 
     def test_parse_info_response(self) -> None:
-        info = parse_info_response("OK|I|1|6|8|15|23|48|191")
+        info = parse_info_response("OK|I|1|6|512|15|23|48|191")
         self.assertEqual(info.api_version, 1)
         self.assertEqual(info.eeprom_version, 6)
+        self.assertEqual(info.free_bytes, 512)
         self.assertEqual(info.max_line_len, 191)
 
     def test_parse_backup_header(self) -> None:
-        header = parse_backup_header("OK|B|2|8|4|6")
+        header = parse_backup_header("OK|B|2|384|4|6")
         self.assertEqual(header.count, 2)
-        self.assertEqual(header.max_items, 8)
+        self.assertEqual(header.free_bytes, 384)
         self.assertEqual(header.next_id, 4)
         self.assertEqual(header.eeprom_version, 6)
 
